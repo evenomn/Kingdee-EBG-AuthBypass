@@ -77,20 +77,20 @@ processor = UriServiceHelper.getInstance(ctx).getRequestProcessor(uri, requestMe
 | 模块 | 功能 | 模块 | 功能 |
 |---|---|---|---|
 | `balance` / `hisBalance` | 余额 / 历史余额 | `detail` | 交易明细 |
-| `receipt` / `query-receipt` | 回单 | `query-pay` | 付款记录查询（含 JSON 接口 `/business/query-pay/query.htm`） |
+| `receipt` | 回单 | `query-pay` | 付款记录查询（含 JSON 接口 `/business/query-pay/query.htm`） |
 | `fixedbalance` / `fixeddetail` / `currentfixed` | 定期余额 / 定期明细 / 定活期 | `margindetail` / `marginbalance` | 保证金明细 / 保证金余额 |
 | `listAvailableBanks` | 可用银行列表 | `listLogins` | **银行前置机列表**（前置机编号与名称） |
-| `query-linkpay` | 联动付款查询 | `payment` / `linkpayment` | 付款 / 联动付款表单页（初始化完成后因「非开发模式」在 handler 内抛异常 → 500，仍已进入业务代码；POST 不受影响） |
+| `query-linkpay` | 联动付款查询 | `payment` / `linkpayment` | 付款 / 联动付款表单页：初始化完成后 GET 返回 500——`payment.htm` 已由日志确认是 `paymentForm` 的「非开发模式」分支（仍已进入业务代码）；`linkpayment.htm` 同为 500，未单独核对日志。POST `/business/payment.htm` 不受影响（已实测） |
 
 ### 可被未授权提交的业务请求
 
 - `POST /business/payment.htm` —— 付款提交（`payerAccNo`、`payeeAccNo`、`payeeAccName`、`amount`、`currency`、`subBizType`、`use`、`desc` …），成功响应 `{"status":"success","data":"付款提交成功!"}`
-- `POST /business/linkpayment.htm`、`/business/payment/batch.htm`、`/business/linkpayment/batch.htm` —— 联动付款 / 批量付款（同属 `/business/*`，同一机制）
+- `POST /business/linkpayment.htm`、`/business/payment/batch.htm`、`/business/linkpayment/batch.htm` —— 联动付款 / 批量付款（同属 `/business/*`，按同一机制**推断**可绕过，未逐个实测）
 - 其余 `/business/*` 下的 GET 接口（查询类）同样全部匿名可调
 
 ### 攻击者事先不需要知道任何账号
 
-`listAvailableBanks.htm`、`listLogins.htm`、`balance.htm` 等页面本身就泄露了付款账号、银行、前置机配置，可直接用来填付款表单。
+`listLogins.htm`、`listAvailableBanks.htm` 已实测会匿名列出前置机登录与银行配置；余额、明细等页面按功能应含账号信息（未逐页核对），攻击者无需事先掌握任何账号。
 
 ## 复现环境
 
